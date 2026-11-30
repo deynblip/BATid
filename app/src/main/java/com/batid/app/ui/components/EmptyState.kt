@@ -14,17 +14,31 @@ import androidx.compose.ui.unit.dp
 import com.batid.app.ui.theme.InkNavy
 import com.batid.app.ui.theme.SlateGray
 
-/** Shown when a list is empty (no announcements yet, no saved items, no search results). */
+/** Centered message shown when a list has nothing to show. */
 @Composable
-fun EmptyState(title: String, message: String, modifier: Modifier = Modifier) {
+fun EmptyState(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = InkNavy, textAlign = TextAlign.Center)
-        Text(message, style = MaterialTheme.typography.bodySmall, color = SlateGray, textAlign = TextAlign.Center)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = InkNavy,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = SlateGray,
+            textAlign = TextAlign.Center
+        )
     }
 }

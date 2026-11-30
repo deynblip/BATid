@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.batid.app.data.model.Program
 import com.batid.app.data.model.UserProfile
@@ -31,8 +33,9 @@ import com.batid.app.ui.theme.NavyBlue
 import com.batid.app.ui.theme.SlateGray
 
 /**
- * Task 12: first time with "Continue with Google". Same choices as Create account,
- * but no email or password (Google already checked them).
+ * Task 12: first time with "Continue with Google". Same choices as Create account.
+ * No email needed (Google already checked it), but the user sets a password here so the
+ * normal Log in (email + password) also works for this account.
  */
 @Composable
 fun CompleteProfileScreen(
@@ -49,6 +52,8 @@ fun CompleteProfileScreen(
     var year by rememberSaveable { mutableStateOf<String?>(null) }
     var section by rememberSaveable { mutableStateOf("") }
     var roleCode by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
 
@@ -61,6 +66,10 @@ fun CompleteProfileScreen(
     val yearOk = isFaculty || year != null
     val sectionOk = isFaculty || section.isNotBlank()
     val codeOk = !needsCode || roleCode.isNotBlank()
+    val passwordOk = password.length >= 8 &&
+            password.any { it.isLetter() } &&
+            password.any { it.isDigit() }
+    val confirmOk = confirm.isNotEmpty() && confirm == password
 
     AuthFormScreen(onBack = onCancel, showDescription = false, cardMaxHeightFraction = 0.78f) {
         Text("Complete your profile", style = MaterialTheme.typography.titleLarge, color = InkNavy)
@@ -154,27 +163,58 @@ fun CompleteProfileScreen(
             Spacer(Modifier.height(12.dp))
         }
 
+        AuthTextField(
+            label = "Password",
+            value = password,
+            onValueChange = { password = it },
+            placeholder = "Create a password",
+            isPassword = true,
+            keyboardType = KeyboardType.Password,
+            error = if (submitted && !passwordOk) "Your password does not meet the rules below." else null
+        )
+        PasswordRules(password)
+        Spacer(Modifier.height(12.dp))
+
+        AuthTextField(
+            label = "Confirm password",
+            value = confirm,
+            onValueChange = { confirm = it },
+            placeholder = "Enter your password again",
+            isPassword = true,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+            error = if (submitted && !confirmOk) "Passwords do not match." else null
+        )
+        Spacer(Modifier.height(16.dp))
+
         BatidButton(
             text = if (loading) "Saving..." else "Continue",
             enabled = !loading,
             onClick = {
                 submitted = true
-                if (nameOk && programOk && yearOk && sectionOk && codeOk) {
+                if (nameOk && programOk && yearOk && sectionOk && codeOk && passwordOk && confirmOk) {
                     focusManager.clearFocus()
                     loading = true
-                    AuthRepository.createProfile(
-                        UserProfile(
-                            fullName = fullName.trim(),
-                            role = accountType,
-                            // Faculty / Staff: default values only (the rules need a valid program and year).
-                            program = if (isFaculty) Program.BSCS.name else program.orEmpty(),
-                            yearLevel = if (isFaculty) YearLevel.FIRST.name else year.orEmpty(),
-                            section = if (isFaculty) "" else section.trim(),
-                            roleCode = if (needsCode) roleCode.trim() else ""
-                        )
-                    ) { error ->
-                        loading = false
-                        if (error == null) onDone() else showComingSoon(context, error)
+                    AuthRepository.linkPassword(password) { linkError ->
+                        if (linkError != null) {
+                            loading = false
+                            showComingSoon(context, linkError)
+                        } else {
+                            AuthRepository.createProfile(
+                                UserProfile(
+                                    fullName = fullName.trim(),
+                                    role = accountType,
+                                    // Faculty / Staff: default values only (the rules need a valid program and year).
+                                    program = if (isFaculty) Program.BSCS.name else program.orEmpty(),
+                                    yearLevel = if (isFaculty) YearLevel.FIRST.name else year.orEmpty(),
+                                    section = if (isFaculty) "" else section.trim(),
+                                    roleCode = if (needsCode) roleCode.trim() else ""
+                                )
+                            ) { error ->
+                                loading = false
+                                if (error == null) onDone() else showComingSoon(context, error)
+                            }
+                        }
                     }
                 }
             },

@@ -6,7 +6,9 @@ import com.batid.app.data.repository.AnnouncementStore
 import com.batid.app.data.model.roleEnum
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -117,12 +119,38 @@ object AuthRepository {
     }
 
     /**
+     * Google sign-up: also gives this account an email + password, so the normal Log in works too.
+     * If the password is already linked (the user retried after a wrong code), it just updates it.
+     */
+    fun linkPassword(password: String, onDone: (error: String?) -> Unit) {
+        val user = auth.currentUser
+        val email = user?.email
+        if (user == null || email.isNullOrBlank()) {
+            onDone("Please log in again.")
+            return
+        }
+        user.linkWithCredential(EmailAuthProvider.getCredential(email, password))
+            .addOnSuccessListener { onDone(null) }
+            .addOnFailureListener { e ->
+                if (e is FirebaseAuthException && e.errorCode == "ERROR_PROVIDER_ALREADY_LINKED") {
+                    user.updatePassword(password)
+                        .addOnSuccessListener { onDone(null) }
+                        .addOnFailureListener { e2 -> onDone(friendlyError(e2)) }
+                } else {
+                    onDone(friendlyError(e))
+                }
+            }
+    }
+
+    /**
      * True when this account must still verify its school email before entering the app.
      * ADMIN and presentation accounts (skipEmailVerification = true, set in the console) are exempt.
      */
     fun needsEmailVerification(profile: UserProfile): Boolean {
         val user = auth.currentUser ?: return false
         if (profile.roleEnum == UserRole.ADMIN || profile.skipEmailVerification) return false
+        // Google already verified this school email, so accounts that use Google never need the link.
+        if (user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }) return false
         return !user.isEmailVerified
     }
 
@@ -221,8 +249,22 @@ object AuthRepository {
                         }
                     }
                     .addOnFailureListener { e ->
-                        auth.signOut()
-                        onDone(null, friendlyError(e))
+                        // Slow or no internet while loading the profile: try the copy saved on the phone first.
+                        db.collection("users").document(uid).get(Source.CACHE)
+                            .addOnSuccessListener { cached ->
+                                val profile = cached.toObject(UserProfile::class.java)
+                                if (profile == null) {
+                                    auth.signOut()
+                                    onDone(null, friendlyError(e))
+                                } else {
+                                    currentProfile = profile
+                                    onDone(profile, null)
+                                }
+                            }
+                            .addOnFailureListener {
+                                auth.signOut()
+                                onDone(null, friendlyError(e))
+                            }
                     }
             }
             .addOnFailureListener { e -> onDone(null, friendlyError(e)) }
@@ -271,12 +313,24 @@ object AuthRepository {
             .addOnFailureListener { e -> onDone(friendlyError(e)) }
     }
 
-    private fun friendlyError(e: Exception): String = when (e) {
-        is FirebaseAuthUserCollisionException ->
+    private fun friendlyError(e: Exception): String = when {
+        e is FirebaseAuthUserCollisionException ->
             "An account with this email already exists. Please log in."
-        is FirebaseAuthInvalidUserException,
-        is FirebaseAuthInvalidCredentialsException -> "Wrong email or password."
-        is FirebaseNetworkException -> "No internet connection. Please try again."
+        e is FirebaseAuthInvalidUserException && e.errorCode == "ERROR_USER_DISABLED" ->
+            "This account has been disabled. Please contact your CICS admin."
+        e is FirebaseAuthInvalidUserException ||
+                e is FirebaseAuthInvalidCredentialsException -> "Wrong email or password."
+        e is FirebaseTooManyRequestsException ->
+            "Too many attempts. Please wait a few minutes, or use Forgot password."
+        e is FirebaseNetworkException ->
+            "No internet connection. Please try again."
+        e is FirebaseFirestoreException &&
+                (e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                        e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED) ->
+            "Can't reach the server. Check your internet and try again."
+        // Shows the Firebase error code so a failed login on another phone can be diagnosed.
+        e is FirebaseAuthException ->
+            "${e.localizedMessage ?: "Something went wrong."} (${e.errorCode})"
         else -> e.localizedMessage ?: "Something went wrong. Please try again."
     }
 }

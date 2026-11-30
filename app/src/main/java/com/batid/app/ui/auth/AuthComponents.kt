@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -100,6 +101,11 @@ fun AuthFormScreen(
 ) {
     StatusBarAppearance(darkIcons = false)
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val fontScale = LocalDensity.current.fontScale
+    // Small screens or large text: leave out the long description (then the tagline)
+    // so the header never hides behind the white form card.
+    val compact = screenHeight < 700.dp || fontScale > 1.15f
+    val tiny = screenHeight < 600.dp || fontScale > 1.4f
 
     Box(
         modifier = modifier
@@ -131,15 +137,17 @@ fun AuthFormScreen(
             Image(
                 painter = painterResource(R.drawable.batid_logo_light),
                 contentDescription = "BATid logo",
-                modifier = Modifier.width(170.dp)
+                modifier = Modifier.width(if (tiny) 130.dp else 170.dp)
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Stay BATid, stay informed",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White
-            )
-            if (showDescription) {
+            if (!tiny) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Stay BATid, stay informed",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White
+                )
+            }
+            if (showDescription && !compact) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Official announcements and alerts from the College of Informatics and Computing Sciences.",

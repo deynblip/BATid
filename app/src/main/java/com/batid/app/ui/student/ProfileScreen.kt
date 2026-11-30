@@ -47,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -62,6 +61,7 @@ import com.batid.app.notifications.NotificationHelper
 import com.batid.app.notifications.NotificationPrefs
 import com.batid.app.ui.components.BatidButton
 import com.batid.app.ui.components.BatidSheet
+import com.batid.app.ui.components.FitOneLineText
 import com.batid.app.ui.theme.BorderGray
 import com.batid.app.ui.theme.EmergencyBorder
 import com.batid.app.ui.theme.EmergencyRed
@@ -280,19 +280,17 @@ private fun ProfileHeader(profile: UserProfile) {
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    profile.fullName,
+                FitOneLineText(
+                    text = profile.fullName,
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    minSp = 18f
                 )
-                Text(
-                    profile.email,
+                FitOneLineText(
+                    text = profile.email,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.9f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    minSp = 10f
                 )
                 if (profile.section.isNotBlank()) {
                     Text(

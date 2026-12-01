@@ -33,7 +33,7 @@ import com.batid.app.ui.theme.NavyBlue
 import com.batid.app.ui.theme.SlateGray
 
 /**
- * Task 12: first time with "Continue with Google". Same choices as Create account.
+ * Same choices as Create account.
  * No email needed (Google already checked it), but the user sets a password here so the
  * normal Log in (email + password) also works for this account.
  */

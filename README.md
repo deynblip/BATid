@@ -416,22 +416,6 @@ BATid does not use GPS or location, the camera or Bluetooth. These are not neede
 4. Students subscribed to those topics receive the notification, and the app applies their notification preferences.
 5. Students open BATid (or tap the notification) and read the full announcement, which is also updated live in their feed.
 
-## 📊 Project Status
-
-| Component | Status |
-|---|---|
-| Theme, navigation, student and admin screens, menu | ✅ Done |
-| Sign up, log in, roles and role codes | ✅ Done |
-| Email verification and Google sign-in | ✅ Done |
-| Firestore security rules (users, announcements, images) | ✅ Done |
-| Announcements in Firestore with offline cache | ✅ Done |
-| Links and images in announcements | ✅ Done |
-| Topic subscription, push sender and notification preferences | ✅ Done |
-| Emergency alert flow with templates | ✅ Done |
-| Responsive headers and auth screens (small screens, large text) | ✅ Done |
-| Clearer login errors and profile cache fallback on slow internet | ✅ Done |
-| Demo content and documentation | 🔄 In progress |
-
 ## 📲 Download the App
 
 You can install BATid on any Android phone without Android Studio.
